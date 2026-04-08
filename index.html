@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Toko Buku Anak Ultimate</title>
+
+<style>
+body { font-family: Arial; margin:0; background:#f4f4f4; }
+.dark { background:#121212; color:white; }
+
+header {
+    background:#ff6f61;
+    color:white;
+    padding:10px;
+    text-align:center;
+}
+
+.container { padding:15px; }
+
+.grid {
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px,1fr));
+    gap:10px;
+}
+
+.card {
+    background:white;
+    padding:10px;
+    border-radius:10px;
+    text-align:center;
+}
+
+.dark .card { background:#1e1e1e; }
+
+button {
+    padding:8px;
+    border:none;
+    border-radius:8px;
+    margin-top:5px;
+}
+
+.beli { background:#2ec4b6; color:white; }
+.hapus { background:red; color:white; }
+.checkout { background:#25D366; color:white; width:100%; }
+
+input, select {
+    width:100%;
+    padding:8px;
+    margin:5px 0;
+    border-radius:8px;
+}
+
+.cart {
+    margin-top:10px;
+    background:white;
+    padding:10px;
+    border-radius:10px;
+}
+
+.dark .cart { background:#1e1e1e; }
+
+.badge {
+    background:red;
+    color:white;
+    padding:3px;
+    border-radius:5px;
+    font-size:12px;
+}
+
+.notif {
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    background:green;
+    color:white;
+    padding:10px;
+    display:none;
+}
+
+#invoice, #qris {
+    display:none;
+    background:white;
+    padding:15px;
+    border-radius:10px;
+    margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2>📚 Toko Buku Anak Ultimate</h2>
+    <button onclick="toggleDark()">🌙</button>
+    <button onclick="logout()">Logout</button>
+</header>
+
+<div class="container">
+
+<div id="login">
+    <input type="text" id="nama" placeholder="Nama...">
+    <button onclick="login()">Login</button>
+</div>
+
+<div id="app" style="display:none">
+
+<h3 id="welcome"></h3>
+
+<input type="text" id="search" placeholder="Cari buku..." onkeyup="cari()">
+
+<select onchange="filterKategori(this.value)">
+<option value="all">Semua</option>
+<option value="edukasi">Edukasi</option>
+<option value="cerita">Cerita</option>
+</select>
+
+<div class="grid" id="produk"></div>
+
+<div class="cart">
+<h3>🛒 Keranjang</h3>
+<ul id="list"></ul>
+<h4>Total: Rp <span id="total">0</span></h4>
+
+<button onclick="buatInvoice()">Buat Struk</button>
+<button class="checkout" onclick="checkoutWA()">Checkout WA</button>
+<button onclick="showQRIS()">Bayar QRIS</button>
+</div>
+
+<div id="invoice"></div>
+<div id="qris">
+    <h3>💳 QRIS</h3>
+    <p>Scan untuk bayar (simulasi)</p>
+    <img src="https://via.placeholder.com/200">
+</div>
+
+</div>
+</div>
+
+<div class="notif" id="notif">Ditambahkan!</div>
+
+<script>
+let buku = [
+{nama:"Dongeng", harga:25000, kategori:"cerita", best:true},
+{nama:"Mewarnai", harga:20000, kategori:"edukasi"},
+{nama:"ABC", harga:30000, kategori:"edukasi"},
+{nama:"Nusantara", harga:35000, kategori:"cerita", best:true}
+];
+
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+function login(){
+let n = document.getElementById("nama").value;
+if(n){
+localStorage.setItem("user", n);
+loadUser();
+}
+}
+
+function logout(){
+localStorage.clear();
+location.reload();
+}
+
+function loadUser(){
+let u = localStorage.getItem("user");
+if(u){
+document.getElementById("login").style.display="none";
+document.getElementById("app").style.display="block";
+document.getElementById("welcome").innerText="Halo "+u;
+tampil(buku);
+tampilCart();
+}
+}
+
+function tampil(data){
+let el = document.getElementById("produk");
+el.innerHTML="";
+data.forEach((b,i)=>{
+el.innerHTML += `
+<div class="card">
+<h4>${b.nama} ${b.best?'<span class="badge">🔥</span>':''}</h4>
+<p>Rp ${b.harga}</p>
+<button class="beli" onclick="add(${i})">Beli</button>
+</div>`;
+});
+}
+
+function add(i){
+cart.push(buku[i]);
+localStorage.setItem("cart", JSON.stringify(cart));
+tampilCart();
+notif();
+}
+
+function tampilCart(){
+let list="";
+let total=0;
+cart.forEach((c,i)=>{
+total+=c.harga;
+list+=`<li>${c.nama} <button class="hapus" onclick="hapus(${i})">X</button></li>`;
+});
+document.getElementById("list").innerHTML=list;
+document.getElementById("total").innerText=total;
+}
+
+function hapus(i){
+cart.splice(i,1);
+localStorage.setItem("cart", JSON.stringify(cart));
+tampilCart();
+}
+
+function cari(){
+let k = document.getElementById("search").value.toLowerCase();
+tampil(buku.filter(b=>b.nama.toLowerCase().includes(k)));
+}
+
+function filterKategori(k){
+if(k=="all") tampil(buku);
+else tampil(buku.filter(b=>b.kategori==k));
+}
+
+function toggleDark(){
+document.body.classList.toggle("dark");
+}
+
+function notif(){
+let n=document.getElementById("notif");
+n.style.display="block";
+setTimeout(()=>n.style.display="none",1000);
+}
+
+function checkoutWA(){
+let pesan="Pesanan:%0A";
+cart.forEach(c=>pesan+="- "+c.nama+"%0A");
+window.open("https://wa.me/6281234567890?text="+pesan);
+}
+
+function buatInvoice(){
+let inv="🧾 INVOICE<br>";
+let total=0;
+cart.forEach(c=>{
+inv+=c.nama+" - "+c.harga+"<br>";
+total+=c.harga;
+});
+inv+="<hr>Total: Rp "+total;
+document.getElementById("invoice").style.display="block";
+document.getElementById("invoice").innerHTML=inv;
+}
+
+function showQRIS(){
+document.getElementById("qris").style.display="block";
+}
+
+loadUser();
+</script>
+
+</body>
+</html>
